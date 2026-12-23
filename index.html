@@ -480,6 +480,174 @@
       border-radius: var(--radius);
     }
 
+    .card-title-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .view-switch {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .view-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 32px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .view-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .view-count {
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: inherit;
+    }
+
+    .calendar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .calendar-wrap[hidden],
+    .clip-list[hidden],
+    .filters[hidden] {
+      display: none !important;
+    }
+
+    .cal-day {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .cal-day.today {
+      border-color: rgba(59, 130, 246, 0.55);
+      box-shadow: inset 3px 0 0 var(--info);
+    }
+
+    .cal-day.overdue-day {
+      border-color: rgba(255, 77, 79, 0.5);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .cal-day.unscheduled-day {
+      border-style: dashed;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .cal-day-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .cal-day-head.is-empty {
+      margin-bottom: 0;
+    }
+
+    .cal-day-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .cal-day-count {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .cal-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cal-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .cal-item.priority {
+      border-color: rgba(250, 204, 21, 0.45);
+    }
+
+    .cal-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.14);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .cal-time.overdue {
+      color: #fca5a5;
+      background: rgba(255, 77, 79, 0.18);
+    }
+
+    .cal-empty {
+      font-size: 0.76rem;
+      color: #626c84;
+      font-weight: 500;
+    }
+
+    .cal-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    @media (max-width: 720px) {
+      .cal-item {
+        grid-template-columns: 1fr;
+      }
+      .cal-item-actions {
+        justify-content: flex-start;
+        padding-top: 7px;
+        border-top: 1px solid var(--border);
+      }
+    }
+
     .toast {
       position: fixed;
       left: 50%;
@@ -707,11 +875,18 @@
 
     <section class="card">
       <div class="card-title">
-        <span>Daftar Clip</span>
+        <div class="card-title-left">
+          <div class="view-switch" role="tablist" aria-label="Mode tampilan">
+            <button type="button" class="view-btn active" id="viewListBtn" role="tab" aria-selected="true">Daftar</button>
+            <button type="button" class="view-btn" id="viewCalBtn" role="tab" aria-selected="false">
+              📅 Jadwal 7 Hari <span class="view-count" id="calBadge">0</span>
+            </button>
+          </div>
+        </div>
         <span class="list-meta" id="listMeta">0 item ditampilkan</span>
       </div>
 
-      <div class="filters">
+      <div class="filters" id="filtersWrap">
         <div class="search-wrap">
           <input id="searchInput" type="search" placeholder="Cari judul VOD, hook, platform, atau timestamp..." />
         </div>
@@ -751,6 +926,7 @@
       </div>
 
       <div id="clipList" class="clip-list"></div>
+      <div id="calendarView" class="calendar-wrap" hidden></div>
     </section>
   </div>
 
@@ -782,6 +958,11 @@
         togglePriorityOnly: document.getElementById("togglePriorityOnly"),
         toggleHidePosted: document.getElementById("toggleHidePosted"),
         clipList: document.getElementById("clipList"),
+        calendarView: document.getElementById("calendarView"),
+        filtersWrap: document.getElementById("filtersWrap"),
+        viewListBtn: document.getElementById("viewListBtn"),
+        viewCalBtn: document.getElementById("viewCalBtn"),
+        calBadge: document.getElementById("calBadge"),
         listMeta: document.getElementById("listMeta"),
         exportCsvBtn: document.getElementById("exportCsvBtn"),
         exportJsonBtn: document.getElementById("exportJsonBtn"),
@@ -801,6 +982,7 @@
       let clips = loadClips();
       let priorityOnly = false;
       let hidePosted = false;
+      let viewMode = "list";
       let toastTimer = null;
 
       function normalizeClip(raw) {
@@ -1028,9 +1210,180 @@
         });
       }
 
+      function getLocalDateKey(dt) {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, "0");
+        const d = String(dt.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function renderCalendarItem(clip, isOverdue) {
+        const catClass = CATEGORIES.includes(clip.category) ? `cat-${clip.category}` : "cat-Meme";
+        const stClass = STATUSES.includes(clip.status) ? `st-${clip.status}` : "st-Draft";
+        const options = STATUSES.map(
+          (s) => `<option value="${s}"${s === clip.status ? " selected" : ""}>${s}</option>`
+        ).join("");
+        const ytLink = buildYouTubeTimestampUrl(clip.vodUrl, clip.timestamp);
+        const dt = clip.scheduleAt ? new Date(clip.scheduleAt) : null;
+        const hasValidDate = dt && !Number.isNaN(dt.getTime());
+        const timeStr = hasValidDate
+          ? dt.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+          : "Tanpa jam";
+        const overdueDate = hasValidDate && isOverdue
+          ? dt.toLocaleDateString("id-ID", { day: "2-digit", month: "short" }) + " · "
+          : "";
+
+        return `
+          <article class="cal-item${clip.priority ? " priority" : ""}" data-id="${escapeHtml(clip.id)}">
+            <div>
+              <div class="clip-top">
+                <span class="cal-time${isOverdue ? " overdue" : ""}">${escapeHtml(overdueDate + timeStr)}</span>
+                <span class="badge ${catClass}">${escapeHtml(clip.category)}</span>
+                <span class="badge ${stClass}">${escapeHtml(clip.status)}</span>
+                <span class="badge plat-badge">${escapeHtml(clip.platform)}</span>
+                ${clip.duration ? `<span class="badge dur-badge">${escapeHtml(clip.duration)}</span>` : ""}
+              </div>
+              <div class="clip-hook">${clip.priority ? "⭐ " : ""}${escapeHtml(clip.hook)}</div>
+              <div class="clip-vod">VOD: ${escapeHtml(clip.vod)} · ${escapeHtml(clip.timestamp)}</div>
+            </div>
+            <div class="cal-item-actions">
+              <button type="button" class="btn btn-sm btn-star${clip.priority ? " active" : ""}" data-action="star" title="Toggle prioritas" aria-label="Toggle prioritas">
+                ${clip.priority ? "★" : "☆"}
+              </button>
+              <select class="status-select" data-action="status" aria-label="Ubah status">
+                ${options}
+              </select>
+              ${
+                ytLink
+                  ? `<a class="btn btn-sm btn-yt" href="${escapeHtml(ytLink)}" target="_blank" rel="noopener noreferrer">▶ VOD</a>`
+                  : ""
+              }
+              <button type="button" class="btn btn-sm" data-action="copy">Copy</button>
+            </div>
+          </article>
+        `;
+      }
+
+      function getCalendarBuckets(sourceClips) {
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const days = [];
+        const dayMap = new Map();
+
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(startOfToday);
+          d.setDate(startOfToday.getDate() + i);
+          const key = getLocalDateKey(d);
+          const dayLabel = d.toLocaleDateString("id-ID", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+          });
+          const title = i === 0 ? `Hari ini · ${dayLabel}` : i === 1 ? `Besok · ${dayLabel}` : dayLabel;
+          const bucket = { key, title, isToday: i === 0, items: [] };
+          days.push(bucket);
+          dayMap.set(key, bucket);
+        }
+
+        const overdue = [];
+        const unscheduledReady = [];
+        let weekCount = 0;
+
+        for (const c of sourceClips) {
+          if (!c.scheduleAt) {
+            if (c.status === "Ready") unscheduledReady.push(c);
+            continue;
+          }
+          const dt = new Date(c.scheduleAt);
+          if (Number.isNaN(dt.getTime())) continue;
+          const key = getLocalDateKey(dt);
+          if (dayMap.has(key)) {
+            dayMap.get(key).items.push(c);
+            weekCount++;
+          } else if (dt.getTime() < startOfToday.getTime() && c.status !== "Posted") {
+            overdue.push(c);
+          }
+        }
+
+        const byTimeAsc = (a, b) => new Date(a.scheduleAt).getTime() - new Date(b.scheduleAt).getTime();
+        overdue.sort(byTimeAsc);
+        for (const bucket of days) bucket.items.sort(byTimeAsc);
+
+        return { days, overdue, unscheduledReady, weekCount };
+      }
+
+      function renderCalendar(filtered) {
+        const { days, overdue, unscheduledReady, weekCount } = getCalendarBuckets(filtered);
+        const sections = [];
+
+        if (overdue.length > 0) {
+          sections.push(`
+            <div class="cal-day overdue-day">
+              <div class="cal-day-head">
+                <div class="cal-day-title">🔔 Lewat Jadwal</div>
+                <span class="cal-day-count">${overdue.length} clip</span>
+              </div>
+              <div class="cal-items">
+                ${overdue.map((c) => renderCalendarItem(c, true)).join("")}
+              </div>
+            </div>
+          `);
+        }
+
+        for (const bucket of days) {
+          const isEmpty = bucket.items.length === 0;
+          sections.push(`
+            <div class="cal-day${bucket.isToday ? " today" : ""}">
+              <div class="cal-day-head${isEmpty ? " is-empty" : ""}">
+                <div class="cal-day-title">${escapeHtml(bucket.title)}</div>
+                <span class="${isEmpty ? "cal-empty" : "cal-day-count"}">${isEmpty ? "Kosong" : `${bucket.items.length} clip`}</span>
+              </div>
+              ${isEmpty ? "" : `<div class="cal-items">${bucket.items.map((c) => renderCalendarItem(c, false)).join("")}</div>`}
+            </div>
+          `);
+        }
+
+        if (unscheduledReady.length > 0) {
+          sections.push(`
+            <div class="cal-day unscheduled-day">
+              <div class="cal-day-head">
+                <div class="cal-day-title">⏰ Ready · Belum Dijadwalkan</div>
+                <span class="cal-day-count">${unscheduledReady.length} clip</span>
+              </div>
+              <div class="cal-items">
+                ${unscheduledReady.map((c) => renderCalendarItem(c, false)).join("")}
+              </div>
+            </div>
+          `);
+        }
+
+        els.calendarView.innerHTML = sections.join("");
+        els.listMeta.textContent = `${weekCount} terjadwal 7 hari${overdue.length ? ` · ${overdue.length} lewat` : ""}`;
+      }
+
+      function updateViewModeUI() {
+        const isCal = viewMode === "calendar";
+        els.viewListBtn.classList.toggle("active", !isCal);
+        els.viewListBtn.setAttribute("aria-selected", String(!isCal));
+        els.viewCalBtn.classList.toggle("active", isCal);
+        els.viewCalBtn.setAttribute("aria-selected", String(isCal));
+        els.clipList.hidden = isCal;
+        els.calendarView.hidden = !isCal;
+      }
+
       function render() {
         updateStats();
+        updateViewModeUI();
+        const calStats = getCalendarBuckets(clips.filter((c) => c.status !== "Posted"));
+        els.calBadge.textContent = calStats.weekCount + calStats.overdue.length;
+
         const filtered = getFilteredClips();
+
+        if (viewMode === "calendar") {
+          renderCalendar(filtered);
+          return;
+        }
+
         els.listMeta.textContent = `${filtered.length} dari ${clips.length} clip`;
 
         if (filtered.length === 0) {
@@ -1086,6 +1439,16 @@
           })
           .join("");
       }
+
+      els.viewListBtn.addEventListener("click", () => {
+        viewMode = "list";
+        render();
+      });
+
+      els.viewCalBtn.addEventListener("click", () => {
+        viewMode = "calendar";
+        render();
+      });
 
       els.timestamp.addEventListener("input", (e) => {
         e.target.value = formatTimestampInput(e.target.value);
@@ -1148,10 +1511,10 @@
         showToast("Clip ditambahkan.");
       });
 
-      els.clipList.addEventListener("change", (e) => {
+      function handleItemChange(e) {
         const select = e.target.closest('select[data-action="status"]');
         if (!select) return;
-        const card = select.closest(".clip-item");
+        const card = select.closest("[data-id]");
         const id = card?.dataset.id;
         const clip = clips.find((c) => c.id === id);
         if (!clip) return;
@@ -1159,12 +1522,12 @@
         saveClips();
         render();
         showToast(`Status diubah ke ${clip.status}.`);
-      });
+      }
 
-      els.clipList.addEventListener("click", (e) => {
+      function handleItemClick(e) {
         const btn = e.target.closest("button[data-action]");
         if (!btn) return;
-        const card = btn.closest(".clip-item");
+        const card = btn.closest("[data-id]");
         const id = card?.dataset.id;
         const action = btn.dataset.action;
 
@@ -1187,7 +1550,12 @@
           render();
           showToast("Clip dihapus.");
         }
-      });
+      }
+
+      els.clipList.addEventListener("change", handleItemChange);
+      els.clipList.addEventListener("click", handleItemClick);
+      els.calendarView.addEventListener("change", handleItemChange);
+      els.calendarView.addEventListener("click", handleItemClick);
 
       els.statButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
